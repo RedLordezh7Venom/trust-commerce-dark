@@ -1,11 +1,11 @@
 
 const API_BASE_URLs = {
-  DATA_INGESTION: process.env.NEXT_PUBLIC_DATA_INGESTION_URL || 'http://localhost:8001',
-  PERCEPTUAL_AI: process.env.NEXT_PUBLIC_PERCEPTUAL_AI_URL || 'http://localhost:5003',
-  REVIEW_ANALYZER: process.env.NEXT_PUBLIC_REVIEW_ANALYZER_URL || 'http://localhost:5004',
-  SELLER_ANALYZER: process.env.NEXT_PUBLIC_SELLER_ANALYZER_URL || 'http://localhost:5005',
-  SWARM_INTELLIGENCE: process.env.NEXT_PUBLIC_SWARM_INTELLIGENCE_URL || 'http://localhost:5001',
-  TRUST_LEDGER: process.env.NEXT_PUBLIC_TRUST_LEDGER_URL || 'http://localhost:8004'
+  DATA_INGESTION: 'http://localhost:8001',
+  PERCEPTUAL_AI: 'http://localhost:5003',
+  REVIEW_ANALYZER: 'http://localhost:5004',
+  SELLER_ANALYZER: 'http://localhost:5005',
+  SWARM_INTELLIGENCE: 'http://localhost:5001',
+  TRUST_LEDGER: 'http://localhost:8004'
 };
 
 export const apiService = {
