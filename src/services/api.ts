@@ -1,11 +1,20 @@
 
 const API_BASE_URLs = {
+<<<<<<< HEAD
   DATA_INGESTION: import.meta.env.VITE_NEXT_PUBLIC_DATA_INGESTION_URL || 'http://localhost:8001',
   PERCEPTUAL_AI: import.meta.env.VITE_NEXT_PUBLIC_PERCEPTUAL_AI_URL || 'http://localhost:5003',
   REVIEW_ANALYZER: import.meta.env.VITE_NEXT_PUBLIC_REVIEW_ANALYZER_URL || 'http://localhost:5004',
   SELLER_ANALYZER: import.meta.env.VITE_NEXT_PUBLIC_SELLER_ANALYZER_URL || 'http://localhost:5005',
   SWARM_INTELLIGENCE: import.meta.env.VITE_NEXT_PUBLIC_SWARM_INTELLIGENCE_URL || 'http://localhost:5001',
   TRUST_LEDGER: import.meta.env.VITE_NEXT_PUBLIC_TRUST_LEDGER_URL || 'http://localhost:8004'
+=======
+  DATA_INGESTION: 'http://localhost:8001',
+  PERCEPTUAL_AI: 'http://localhost:5003',
+  REVIEW_ANALYZER: 'http://localhost:5004',
+  SELLER_ANALYZER: 'http://localhost:5005',
+  SWARM_INTELLIGENCE: 'http://localhost:5001',
+  TRUST_LEDGER: 'http://localhost:8004'
+>>>>>>> 270d8ba25d93cc97b83ae95b401437c6e2862c57
 };
 
 export const apiService = {
