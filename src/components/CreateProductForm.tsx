@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiService } from '@/services/api';
 
 interface CreateProductFormProps {
-  onProductCreated: (product: Product) => void;
+  onProductCreated: (product: Omit<Product, 'id' | 'trust_score' | 'status' | 'created_at'>) => void;
   sellerId: string;
 }
 
@@ -42,7 +42,6 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({ onProductCreated,
 
     try {
       const productData = {
-        id: `prod_${Date.now()}`,
         title: formData.title,
         description: formData.description,
         category: formData.category || 'Other',
@@ -50,73 +49,9 @@ const CreateProductForm: React.FC<CreateProductFormProps> = ({ onProductCreated,
         quantity: parseInt(formData.quantity),
         seller_id: sellerId,
         images: formData.images.filter(img => img.trim() !== ''),
-        status: 'pending' as const,
-        created_at: new Date().toISOString()
       };
 
-      // Try to ingest the product through the API
-      try {
-        await apiService.ingestProduct(productData);
-        
-        // Try to analyze images if provided
-        if (productData.images.length > 0) {
-          const imageAnalysis = await apiService.analyzeImages(
-            productData.id,
-            productData.images.map(url => ({ url, type: 'main' }))
-          );
-          console.log('Image analysis result:', imageAnalysis);
-        }
-        
-        // Perform swarm analysis
-        const swarmResult = await apiService.performSwarmAnalysis({
-          product_id: productData.id,
-          seller_id: sellerId,
-          product_data: productData
-        });
-        
-        // Record in trust ledger
-        await apiService.recordTrustAssessment({
-          product_id: productData.id,
-          seller_id: sellerId,
-          trust_score: swarmResult.trust_score || 0.8,
-          components: swarmResult.components || {
-            product_authenticity: 0.8,
-            review_quality: 0.8,
-            seller_reputation: 0.8
-          },
-          timestamp: new Date().toISOString()
-        });
-
-        const finalProduct: Product = {
-          ...productData,
-          trust_score: swarmResult.trust_score || 0.8,
-          status: swarmResult.trust_score > 0.7 ? 'verified' : 'flagged'
-        };
-
-        onProductCreated(finalProduct);
-        
-        toast({
-          title: "Success!",
-          description: "Product created and analyzed successfully",
-        });
-
-      } catch (apiError) {
-        console.error('API error, creating product locally:', apiError);
-        
-        // Fallback to local creation if API fails
-        const fallbackProduct: Product = {
-          ...productData,
-          trust_score: 0.75,
-          status: 'verified'
-        };
-        
-        onProductCreated(fallbackProduct);
-        
-        toast({
-          title: "Product Created",
-          description: "Product created successfully (API unavailable)",
-        });
-      }
+      await onProductCreated(productData);
 
       // Reset form
       setFormData({
