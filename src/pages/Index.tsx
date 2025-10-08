@@ -24,82 +24,65 @@ const Index = () => {
   const [newReview, setNewReview] = useState({ rating: 5, text: '' });
   const { toast } = useToast();
 
-  // Mock data for demo
   useEffect(() => {
-    const mockProducts: Product[] = [
-      {
-        id: 'prod_1',
-        title: '4K Ultra HD Smart TV',
-        description: '55-inch 4K UHD Smart LED TV with HDR support and built-in streaming apps',
-        category: 'Electronics',
-        price: 699.99,
-        quantity: 15,
-        seller_id: 'seller_123',
-        images: ['https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=400&h=300&fit=crop'],
-        trust_score: 0.92,
-        status: 'verified',
-        created_at: '2023-06-01T00:00:00Z'
-      },
-      {
-        id: 'prod_2',
-        title: 'Wireless Bluetooth Headphones',
-        description: 'Premium noise-canceling wireless headphones with 30-hour battery life',
-        category: 'Electronics',
-        price: 199.99,
-        quantity: 25,
-        seller_id: 'seller_456',
-        images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=300&fit=crop'],
-        trust_score: 0.78,
-        status: 'verified',
-        created_at: '2023-06-02T00:00:00Z'
-      },
-      {
-        id: 'prod_3',
-        title: 'Super Cheap Designer Watch',
-        description: 'Luxury watch at incredible price - limited time offer!',
-        category: 'Other',
-        price: 29.99,
-        quantity: 100,
-        seller_id: 'seller_suspicious',
-        images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&h=300&fit=crop'],
-        trust_score: 0.34,
-        status: 'flagged',
-        created_at: '2023-06-03T00:00:00Z'
+    const fetchProducts = async () => {
+      try {
+        const ledger = await apiService.getTrustLedger();
+        // Assuming the ledger returns a list of products
+        // You might need to adjust this based on the actual API response structure
+        setProducts(ledger.products || []); 
+      } catch (error) {
+        console.error('Error fetching products:', error);
+        toast({
+          title: "Error",
+          description: "Could not fetch products from the ledger.",
+          variant: "destructive"
+        });
       }
-    ];
-    setProducts(mockProducts);
+    };
 
-    const mockReviews: Review[] = [
-      {
-        id: 'rev_1',
-        product_id: 'prod_1',
-        rating: 5,
-        text: 'Amazing TV with crystal clear picture quality! Highly recommended.',
-        author: 'user123',
-        date: '2023-06-10T00:00:00Z',
-        sentiment_score: 0.95
-      },
-      {
-        id: 'rev_2',
-        product_id: 'prod_1',
-        rating: 4,
-        text: 'Good value for money, setup was easy and picture is great.',
-        author: 'user456',
-        date: '2023-06-12T00:00:00Z',
-        sentiment_score: 0.85
-      }
-    ];
-    setReviews(mockReviews);
-  }, []);
+    fetchProducts();
+  }, [toast]);
 
   const handleLogin = (user: {id: string; name: string; email: string; role: 'seller' | 'admin'}) => {
     setCurrentUser(user);
     setCurrentView('marketplace');
   };
 
-  const handleProductCreated = (product: Product) => {
-    setProducts(prev => [product, ...prev]);
-    setCurrentView('dashboard');
+  const handleProductCreated = async (productData: Omit<Product, 'id' | 'trust_score' | 'status' | 'created_at'>) => {
+    try {
+      // Immediately add product to marketplace with pending status
+      const tempProductId = `prod_${Date.now()}`;
+      const tempProduct: Product = {
+        ...productData,
+        id: tempProductId,
+        trust_score: 0, // Placeholder
+        status: 'pending',
+        created_at: new Date().toISOString(),
+      };
+      setProducts(prev => [tempProduct, ...prev]);
+      setCurrentView('marketplace');
+      toast({
+        title: "Product Submitted",
+        description: "Your product has been added to the marketplace and is awaiting trust score calculation.",
+      });
+
+      // Asynchronously get trust score and update product
+      const finalProduct = await apiService.getProductTrustScore(productData);
+      setProducts(prev => prev.map(p => p.id === finalProduct.id ? finalProduct : p));
+      toast({
+        title: "Trust Score Updated",
+        description: `Trust score for ${finalProduct.title} is ${finalProduct.trust_score ? (finalProduct.trust_score * 100).toFixed(0) : 'N/A'}%.`,
+      });
+
+    } catch (error) {
+      console.error('Error creating product:', error);
+      toast({
+        title: "Error",
+        description: "Could not create product.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleProductClick = (product: Product) => {
@@ -122,7 +105,7 @@ const Index = () => {
       };
 
       // Analyze the review with AI
-      const analysisResult = await apiService.analyzeReviews(selectedProduct.id, [reviewData]);
+      const analysisResult = await apiService.analyzeReviews(reviewData);
       
       const reviewWithAnalysis = {
         ...reviewData,
@@ -141,23 +124,10 @@ const Index = () => {
 
     } catch (error) {
       console.error('Error submitting review:', error);
-      // Still add review locally even if API fails
-      const reviewData = {
-        id: `rev_${Date.now()}`,
-        product_id: selectedProduct.id,
-        rating: newReview.rating,
-        text: newReview.text,
-        author: currentUser.name,
-        date: new Date().toISOString(),
-        sentiment_score: 0.8
-      };
-
-      setReviews(prev => [reviewData, ...prev]);
-      setNewReview({ rating: 5, text: '' });
-
       toast({
-        title: "Review Submitted",
-        description: "Thank you for your feedback!",
+        title: "Error",
+        description: "Could not submit review.",
+        variant: "destructive"
       });
     }
   };
@@ -165,15 +135,19 @@ const Index = () => {
   const renderMarketplace = () => (
     <div className="max-w-7xl mx-auto p-6">
       <h2 className="text-3xl font-bold text-white mb-8">Marketplace</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map(product => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            onClick={() => handleProductClick(product)}
-          />
-        ))}
-      </div>
+      {products.length === 0 ? (
+        <div className="text-center text-gray-400">Loading products...</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {products.map(product => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onClick={() => handleProductClick(product)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 
